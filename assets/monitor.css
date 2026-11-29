@@ -102,6 +102,37 @@ th { background: #edf5f0; }
 th:last-child, td:last-child { width: 6rem; }
 footer { margin-top: 1rem; font-size: .78rem; line-height: 1.6; }
 .divider { padding-inline: .4rem; }
+#recent-earthquake {
+    width: min(24rem, calc(100% - 2rem));
+    padding: 1.15rem 1.25rem;
+    color: #182f37;
+    border: 1px solid #d8e2df;
+    border-radius: .85rem;
+}
+#recent-earthquake::backdrop { background: rgb(16 43 56 / .55); }
+#recent-earthquake h2 { font-size: 1.25rem; }
+.recent-earthquake-info {
+    display: grid;
+    gap: .65rem;
+    margin: .9rem 0 1rem;
+}
+.recent-earthquake-info div {
+    display: grid;
+    grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: .5rem;
+}
+.recent-earthquake-info dt { color: #49636b; font-size: .82rem; }
+.recent-earthquake-info dd { overflow-wrap: anywhere; }
+#recent-earthquake form { display: flex; justify-content: flex-end; }
+#recent-earthquake button {
+    padding: .45rem .85rem;
+    border: 1px solid #9db5ab;
+    border-radius: .45rem;
+    color: #182f37;
+    background: #eff7f3;
+}
+
 @media (max-width: 760px) {
     main { width: calc(100% - 1.35rem); padding: 1.15rem 0; }
     .workspace { grid-template-columns: minmax(0, 1fr); }
