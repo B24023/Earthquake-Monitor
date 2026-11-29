@@ -6,8 +6,9 @@
     <meta name="description" content="気象庁が発表した地震と各地の観測震度を地図で確認できます。">
     <title>地震観測モニタ</title>
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="/assets/monitor.css?v=0.2.0">
-    <script src="/assets/monitor.js?v=0.2.0" defer></script>
+    <link rel="stylesheet" href="/assets/monitor.css?v=0.4.0">
+    <script src="/assets/monitor.js?v=0.4.0" defer></script>
+    <script src="/assets/realtime.js?v=0.4.0" defer></script>
 </head>
 <body>
     <main>
@@ -93,10 +94,13 @@
     </main>
     <dialog id="recent-earthquake" aria-labelledby="recent-earthquake-title">
         <h2 id="recent-earthquake-title">直近の地震</h2>
+        <p class="recent-earthquake-source"><span id="recent-earthquake-status"></span> · <a href="https://www.p2pquake.net/develop/">P2P地震情報</a></p>
         <dl class="recent-earthquake-info">
-            <div><dt>最大震度</dt><dd><strong id="recent-earthquake-maximum" class="intensity"></strong></dd></div>
-            <div><dt>震央</dt><dd id="recent-earthquake-name"></dd></div>
-            <div><dt>発生（日本時間）</dt><dd><time id="recent-earthquake-time"></time></dd></div>
+            <div id="recent-earthquake-maximum-row" hidden><dt>観測最大震度</dt><dd><strong id="recent-earthquake-maximum" class="intensity"></strong></dd></div>
+            <div id="recent-earthquake-areas-row" hidden><dt>警報の対象地域</dt><dd id="recent-earthquake-areas"></dd></div>
+            <div id="recent-earthquake-name-row" hidden><dt>震央</dt><dd id="recent-earthquake-name"></dd></div>
+            <div id="recent-earthquake-issued-row" hidden><dt>警報発表（日本時間）</dt><dd><time id="recent-earthquake-issued"></time></dd></div>
+            <div id="recent-earthquake-time-row" hidden><dt>発生（日本時間）</dt><dd><time id="recent-earthquake-time"></time></dd></div>
         </dl>
         <form method="dialog">
             <button type="submit" autofocus>閉じる</button>

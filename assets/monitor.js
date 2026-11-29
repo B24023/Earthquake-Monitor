@@ -23,7 +23,7 @@ let detailRequest = 0;
 const refreshIntervalMs = 30_000;
 let refreshTimer;
 let refreshing = false;
-let initialCatalog = true;
+let catalogChecked = false;
 
 function intensityText(value) {
     return value?.replace("-", "弱").replace("+", "強") || "—";
@@ -252,23 +252,6 @@ async function selectEvent(event) {
     }
 }
 
-function showRecentEarthquake(events) {
-    // The catalog is ordered by occurrence time, with the most recent first.
-    const now = Date.now();
-    const alertWindowMs = 10 * 60 * 1000;
-    const minimumIntensity = intensityOrder.indexOf("3");
-    const event = events.find(item => {
-        const age = now - Date.parse(item.occurredAt);
-        return age >= 0 && age < alertWindowMs && intensityOrder.indexOf(item.maximum) >= minimumIntensity;
-    });
-    if (!event) return;
-
-    setIntensity(find("recent-earthquake-maximum"), event.maximum);
-    find("recent-earthquake-name").textContent = event.name;
-    updateTime(find("recent-earthquake-time"), event.occurredAt);
-    find("recent-earthquake").showModal();
-}
-
 async function refresh() {
     if (refreshing) return;
     refreshing = true;
@@ -284,10 +267,6 @@ async function refresh() {
         status.textContent = data.stale ? "一覧の更新が停止しています" : "地震情報を取得済み";
         find("last-checked").textContent = `最終取得 ${formatTime(data.checkedAt)} JST`;
         const newCatalog = data.events;
-        if (initialCatalog) {
-            initialCatalog = false;
-            showRecentEarthquake(newCatalog);
-        }
         if (JSON.stringify(newCatalog.map(item => item.revision)) !== JSON.stringify(catalog.map(item => item.revision))) {
             catalog = newCatalog;
             renderEvents();
@@ -316,6 +295,8 @@ async function refresh() {
         find("empty-events").textContent = "取得できませんでした。自動で再接続します。";
     } finally {
         refreshing = false;
+        catalogChecked = true;
+        window.dispatchEvent(new Event("earthquake-catalog-checked"));
         refreshTimer = window.setTimeout(refresh, Math.max(250, refreshAt - performance.now()));
     }
 }

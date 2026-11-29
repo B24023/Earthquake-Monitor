@@ -142,7 +142,7 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="地震観測モニタ", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="地震観測モニタ", version="0.4.0", lifespan=lifespan)
 app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
 
 

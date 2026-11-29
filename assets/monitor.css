@@ -111,6 +111,9 @@ footer { margin-top: 1rem; font-size: .78rem; line-height: 1.6; }
 }
 #recent-earthquake::backdrop { background: rgb(16 43 56 / .55); }
 #recent-earthquake h2 { font-size: 1.25rem; }
+#recent-earthquake[data-state="warning"] { border-top: .35rem solid #c44a38; }
+#recent-earthquake[data-state="warning"] h2 { color: #8f261c; }
+.recent-earthquake-source { margin-top: .25rem; color: #49636b; font-size: .8rem; }
 .recent-earthquake-info {
     display: grid;
     gap: .65rem;
