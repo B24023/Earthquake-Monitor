@@ -1,0 +1,11 @@
+.weather-panel .observations-header a { font-size: .85rem; }
+.weather-list { margin: 0; padding: 0; list-style: none; }
+.weather-warning { padding: .85rem 1.05rem; }
+.weather-warning + .weather-warning { border-top: 1px solid #e3ece7; }
+.weather-warning header { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; }
+.weather-warning p { margin-top: .35rem; overflow-wrap: anywhere; }
+.weather-warning time, .weather-office { color: #49636b; font-size: .82rem; }
+.weather-badge[data-level="2"] { background: #14786d; }
+.weather-badge[data-level="3"] { background: #8b610a; }
+.weather-badge[data-level="4"] { background: #a52a53; }
+.weather-badge[data-level="5"] { background: #5c327d; }

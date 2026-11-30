@@ -15,6 +15,18 @@ button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .5; }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #13816e; outline-offset: 3px; }
 a { color: #105f54; text-underline-offset: .2em; }
+.monitor-nav { display: flex; gap: .45rem; margin: 0 0 1rem; }
+.monitor-nav a {
+    padding: .45rem .85rem;
+    border: 1px solid #c4d8d1;
+    border-radius: .5rem;
+    color: #254a43;
+    background: #fff;
+    text-decoration: none;
+    font-weight: 700;
+}
+.monitor-nav a:hover, .monitor-nav a[aria-current="page"] { background: #e4f2ec; border-color: #a6ccbe; }
+
 .masthead {
     display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap;
     gap: .7rem 1.5rem; margin-bottom: 1.35rem;

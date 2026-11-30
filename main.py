@@ -135,20 +135,139 @@ class QuakeFeed:
             return self.details[revision]
 
 
+WEATHER_SOURCE = "https://www.jma.go.jp/bosai/"
+RAIN_WARNINGS = {
+    "33": (5, "レベル5大雨特別警報"),
+    "43": (4, "レベル4大雨危険警報"),
+    "03": (3, "レベル3大雨警報"),
+    "10": (2, "レベル2大雨注意報"),
+}
+FLOOD_LEVELS = {
+    "氾濫特別警報": 5,
+    "氾濫危険警報": 4,
+    "氾濫警報": 3,
+    "氾濫注意報": 2,
+}
+INACTIVE_WARNING_STATUSES = {"解除", "取消", "発表警報・注意報はなし"}
+
+
+def area_names(areas, group, codes):
+    names = areas.get(group, {})
+    return "、".join(dict.fromkeys(names.get(code, {}).get("name", code) for code in codes))
+
+
+def flood_warnings(records, areas):
+    rows = []
+    for report in records:
+        name = report.get("item", {}).get("name", "")
+        if not name or "解除" in name or report.get("infoType") in INACTIVE_WARNING_STATUSES:
+            continue
+        level = next((level for suffix, level in FLOOD_LEVELS.items() if suffix in name), 0)
+        pdf = report.get("pdfFilename") or ""
+        link = WEATHER_SOURCE + "flood/data/r8/pdf/" + pdf if re.fullmatch(r"[A-Za-z0-9_.-]+\.pdf", pdf) else None
+        rows.append({
+            "name": name, "level": level, "target": report.get("riverName") or "河川名不明",
+            "office": area_names(areas, "offices", report.get("officeCodes", [])),
+            "cities": area_names(areas, "class20s", report.get("class20Codes", [])),
+            "reportedAt": report.get("reportDatetime"), "url": link,
+        })
+    return sorted(rows, key=lambda row: (row["level"], row["reportedAt"] or ""), reverse=True)
+
+
+def rain_warnings(records, areas):
+    rows = []
+    for report in records:
+        if report.get("infoType") in INACTIVE_WARNING_STATUSES:
+            continue
+        cities = {}
+        for area in report["warning"]["class20Items"]:
+            for item in area.get("kinds", []):
+                code = item.get("code")
+                status = item.get("status")
+                if code in RAIN_WARNINGS and status and status not in INACTIVE_WARNING_STATUSES:
+                    cities.setdefault(code, []).append(area["areaCode"])
+        office = report.get("publishingOffice") or "気象台"
+        for code, codes in cities.items():
+            level, name = RAIN_WARNINGS[code]
+            rows.append({
+                "name": name, "level": level, "target": office, "office": "",
+                "cities": area_names(areas, "class20s", codes),
+                "reportedAt": report.get("reportDatetime"), "url": None,
+            })
+    return sorted(rows, key=lambda row: (row["level"], row["reportedAt"] or ""), reverse=True)
+
+
+class WeatherFeed:
+    def __init__(self, client):
+        self.client = client
+        self.lock = asyncio.Lock()
+        self.next_check = 0
+        self.current = {}
+
+    async def read(self, path, kind):
+        try:
+            response = await self.client.get(WEATHER_SOURCE + path)
+            response.raise_for_status()
+            data = response.json()
+            if not isinstance(data, kind):
+                raise ValueError("Unexpected weather data format")
+            return data
+        except (httpx.HTTPError, ValueError) as error:
+            logger.warning("JMA weather data unavailable for %s: %s", path, error)
+            return None
+
+    @staticmethod
+    def warnings(records, parser, areas):
+        if records is None:
+            return None
+        try:
+            return parser(records, areas)
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            logger.warning("JMA weather bulletin could not be read: %s", error)
+            return None
+
+    async def dashboard(self):
+        async with self.lock:
+            if monotonic() >= self.next_check:
+                areas, floods, rain = await asyncio.gather(
+                    self.read("common/const/area.json", dict),
+                    self.read("flood/data/r8/flood_xml.json", list),
+                    self.read("warning/data/r8/map.json", list),
+                )
+                self.current = {
+                    "checkedAt": datetime.now(timezone.utc).isoformat(),
+                    "flood": self.warnings(floods, flood_warnings, areas or {}),
+                    "rain": self.warnings(rain or None, rain_warnings, areas or {}),
+                }
+                self.next_check = monotonic() + 60
+            return self.current
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with httpx.AsyncClient(base_url=JMA_FEED, timeout=7.0) as client:
         app.state.feed = QuakeFeed(client)
+        app.state.weather = WeatherFeed(client)
         yield
 
 
-app = FastAPI(title="地震観測モニタ", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="地震観測モニタ", version="0.5.0", lifespan=lifespan)
 app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
 
 
 @app.get("/", response_class=FileResponse)
 async def monitor():
     return FileResponse(ROOT / "index.html", media_type="text/html")
+
+
+@app.get("/weather", response_class=FileResponse)
+async def weather():
+    return FileResponse(ROOT / "assets" / "weather.html", media_type="text/html")
+
+
+@app.get("/api/weather")
+async def weather_warnings(request: Request):
+    return await request.app.state.weather.dashboard()
 
 
 @app.get("/earthquake", include_in_schema=False)
